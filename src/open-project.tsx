@@ -277,6 +277,19 @@ function ParamForm({ action, cwd, projectId, attributes }: { action: ProjectActi
           );
         }
 
+        // Multi-line string param (free text area)
+        if (param.multiline) {
+          return (
+            <Form.TextArea
+              key={param.id}
+              id={param.id}
+              title={param.name}
+              defaultValue={param.default || ""}
+              placeholder={param.required ? `${param.name} (required)` : param.name}
+            />
+          );
+        }
+
         // Plain string param (free text)
         return (
           <Form.TextField

@@ -21,6 +21,7 @@ export interface StringParam {
   default?: string;
   required?: boolean; // default false: if true, form validation blocks submission when empty
   includeIfEmpty?: boolean; // default false: omit entire template when value is empty
+  multiline?: boolean; // default false: render as a multi-line text area instead of a single-line field
 }
 
 export type ActionParam = BoolParam | StringParam;
