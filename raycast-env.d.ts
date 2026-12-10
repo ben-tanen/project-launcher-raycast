@@ -20,6 +20,15 @@ declare namespace Preferences {
 }
 }
 
+declare namespace Preferences {
+  namespace Widgets {
+    export type RecentProjects = ExtensionPreferences & {
+  /** Number of Projects - How many recent projects to show */
+  "count": "2" | "3" | "5"
+}
+  }
+}
+
 declare namespace Arguments {
   /** Arguments passed to the `open-project` command */
   export type OpenProject = {}
