@@ -5,6 +5,7 @@ import {
   Form,
   getPreferenceValues,
   Icon,
+  LaunchProps,
   List,
   open,
   showToast,
@@ -52,8 +53,13 @@ function OpenConfigAction() {
   );
 }
 
-export default function Command() {
+export default function Command(props: LaunchProps<{ launchContext?: { projectId?: string } }>) {
   const config = loadConfig();
+
+  // Launched from the Recent Projects widget: jump straight to that project's actions
+  const contextProject = config.projects.find((p) => p.id === props.launchContext?.projectId);
+  if (contextProject) return <ProjectActions project={contextProject} />;
+
   const sortedProjects = sortProjectsByRecency(config.projects);
 
   const allTags = [...new Set(config.projects.flatMap((p) => p.tags || []))].sort();
