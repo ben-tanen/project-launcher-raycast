@@ -14,6 +14,7 @@ import {
 } from "@raycast/api";
 import { exec, execFile } from "child_process";
 import fs from "fs";
+import { useCachedPromise } from "@raycast/utils";
 import { useState } from "react";
 import {
   loadConfig,
@@ -25,6 +26,7 @@ import {
   touchProject,
   getConfigPath,
   type ActionParam,
+  type StringParam,
   type Project,
   type ProjectAction,
 } from "./config";
@@ -217,6 +219,45 @@ function ActionItem({ action, cwd, projectId, attributes }: { action: ProjectAct
   );
 }
 
+const OPTIONS_COMMAND_TIMEOUT_MS = 5000;
+
+// Run an optionsCommand in the project dir and return its non-empty output lines
+function fetchCommandOptions(command: string, cwd: string): Promise<string[]> {
+  return new Promise((resolve, reject) => {
+    const fullCommand = `cd ${JSON.stringify(cwd)} && ${command}`;
+    execFile("/bin/zsh", ["-l", "-c", fullCommand], { timeout: OPTIONS_COMMAND_TIMEOUT_MS }, (error, stdout, stderr) => {
+      if (error) {
+        reject(new Error(stderr.trim() || error.message));
+        return;
+      }
+      resolve(stdout.split("\n").map((line) => line.trim()).filter(Boolean));
+    });
+  });
+}
+
+// Dropdown whose items are static `options` (pinned first) followed by deduped optionsCommand output.
+// Cached results render immediately; the command refreshes them in the background.
+function DynamicDropdown({ param, cwd }: { param: StringParam; cwd: string }) {
+  const { data: dynamicOptions = [], isLoading } = useCachedPromise(fetchCommandOptions, [param.optionsCommand as string, cwd], {
+    keepPreviousData: true,
+    onError: (error) => {
+      showToast({ style: Toast.Style.Failure, title: `Couldn't load options for ${param.name}`, message: error.message });
+    },
+  });
+
+  const staticOptions = param.options || [];
+  const allOptions = [...staticOptions, ...dynamicOptions.filter((opt) => !staticOptions.includes(opt))];
+
+  return (
+    <Form.Dropdown id={param.id} title={param.name} defaultValue={param.default || ""} isLoading={isLoading}>
+      {!param.required && <Form.Dropdown.Item key="__empty__" value="" title="(none)" />}
+      {allOptions.map((opt) => (
+        <Form.Dropdown.Item key={opt} value={opt} title={opt} />
+      ))}
+    </Form.Dropdown>
+  );
+}
+
 function ParamForm({ action, cwd, projectId, attributes }: { action: ProjectAction; cwd: string; projectId: string; attributes: Record<string, string> }) {
   const params = action.params || [];
   const requiredIds = new Set(params.filter((p) => p.type === "string" && p.required).map((p) => p.id));
@@ -256,6 +297,11 @@ function ParamForm({ action, cwd, projectId, attributes }: { action: ProjectActi
               defaultValue={param.default || false}
             />
           );
+        }
+
+        // String param with options loaded from a shell command
+        if (param.optionsCommand) {
+          return <DynamicDropdown key={param.id} param={param} cwd={cwd} />;
         }
 
         // String param with options
