@@ -106,6 +106,32 @@ const CONFIG_PATH = path.join(environment.supportPath, "config.yaml");
 const DEFAULT_CONFIG: Config = {
   globalActions: [
     {
+      name: "New Xirp Session",
+      command:
+        'X=~/.local/bin/xirp-studio; $X project add "$PWD" >/dev/null 2>&1; $X session new --project "$PWD" --foreground --harness snipe {{model}} {{effort}} {{no_worktree}} --goal "{{goal}}"',
+      icon: "🐦",
+      params: [
+        { id: "goal", name: "Goal", type: "string", required: true, multiline: true },
+        {
+          id: "model",
+          name: "Model",
+          type: "string",
+          template: "--model {{value}}",
+          optionsCommand: "xirp --list-models 2>/dev/null | awk 'NR>1 {print $1\"/\"$2}'",
+          options: [
+            "anthropic/claude-opus-5-5",
+            "openai/gpt-6.1-sol",
+            "openai/gpt-6.2-sol",
+            "gemini/gemini-4-neon",
+            "anthropic/claude-sonnet-5-5",
+            "openai/gpt-6.2-astra",
+          ],
+        },
+        { id: "effort", name: "Effort", type: "string", template: "--effort {{value}}", options: ["low", "medium", "high", "xhigh", "max"] },
+        { id: "no_worktree", name: "Run in folder (no worktree)?", type: "bool", flag: "--no-worktree" },
+      ],
+    },
+    {
       name: "Open in VS Code",
       command: "code {{open_in_workspace}} .",
       icon: "💻",
